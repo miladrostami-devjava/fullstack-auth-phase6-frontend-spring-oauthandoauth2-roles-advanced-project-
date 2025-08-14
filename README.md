@@ -1,117 +1,232 @@
+Fullstack Authentication with Password Recovery, Google OAuth2, and Gmail SMTP - README
+Overview
+This project implements a full-stack authentication system with enhanced features for user registration, login, and password recovery. The system supports:
 
-# Password Recovery Feature - README
+Local authentication using username, email, and password.
+Google OAuth2 for seamless registration and login using Gmail accounts.
+Password recovery via Gmail SMTP, allowing users to reset their passwords securely using emailed reset links.
+Password recovery without email (basic username/email verification, used as a fallback).
 
-## Overview
+The project is built with Spring Boot (backend) and Next.js (frontend), providing a robust foundation for secure user authentication and management.
 
-This feature adds **password recovery** capability to the fullstack-auth project (phase 4).  
-Users can request a password reset by verifying their **username** and **email** (without email sending or OTP).  
-If the provided data matches the stored records, the user will be allowed to set a new password securely.
+Features
 
----
-
-## Important Notes & Security Considerations
-
-- **Verification by username + email only is insecure by design.**  
-  Anyone knowing both can reset the password without proof of ownership (like email confirmation or OTP).
-- This implementation adds a **reset token with expiration** stored in the database to reduce some risk.
-- In a production environment, it is **strongly recommended** to add email/OTP verification to ensure user identity.
-- The current solution is intended as a **basic foundation** for password recovery and can be improved later.
-
----
-
-## Architecture Changes
-
-### Backend (Spring Boot)
-
-- Added new REST API endpoints:
-    - `POST /auth/password-recovery/request`  
-      Accepts username + email, verifies user, generates a temporary reset token, saves it with expiration, and returns the token in the response.
-    - `POST /auth/password-recovery/confirm`  
-      Accepts reset token + new password, validates token, updates user's password (hashed), and invalidates the token.
-
-- Database:
-    - New table `password_reset_tokens` to store:
-        - `id`, `user_id`, `token`, `expiry_date`
-    - This allows managing token validity and expiration securely.
-
-- User entity remains unchanged.
-
-- Password hashing is handled by Spring Security's standard password encoder.
-
-### Frontend (Next.js)
-
-- Added two new pages/components:
-    - **Password Recovery Request Form:**  
-      Collects username and email, sends to backend to receive reset token.
-    - **Password Reset Form:**  
-      Takes token (from response or user input) and new password, sends to backend to update password.
-
-- Proper client-side validation is applied for inputs.
-
-- API calls use fetch or axios with appropriate error handling.
-
----
-
-## Repository Links
-
-- **Backend Repository:**  
-  [fullstack-auth-phase4-backend-spring-jwt-password-recovery-project](https://github.com/miladrostami-devjava/fullstack-auth-phase4-backend-spring-jwt-password-recovery-project)
-
-- **Frontend Repository:**  
-  [fullstack-auth-phase4-frontend-nextjs-password-recovery-project](https://github.com/miladrostami-devjava/fullstack-auth-phase4-frontend-nextjs-password-recovery-project)
+Local Registration and Login: Users can register and log in using a username, email, and password, with passwords securely hashed using Spring Security.
+Google OAuth2 Integration: Users can register or log in using their Gmail accounts via Google OAuth2, with automatic user creation in the database.
+Password Recovery via Gmail SMTP: Users can request a password reset link sent to their email using Gmail’s SMTP service, with a secure reset token.
+Password Recovery without Email: A fallback mechanism allows password reset by verifying username and email (no email/OTP required, less secure).
+JWT-based Authentication: Secure token-based authentication for API access.
+Database Integration: MySQL database with tables for users and password reset tokens.
+Frontend Validation: Client-side validation for all input forms to ensure data integrity.
 
 
+Important Notes & Security Considerations
 
-----
+Password Recovery without Email: Verifying only username and email is insecure, as anyone with this information could reset a password. This is included as a basic fallback and should be enhanced in production with email/OTP verification.
+Password Recovery via Gmail SMTP: Uses secure reset tokens sent via email. Ensure the Gmail account’s App Password is correctly configured (see Setup section).
+Google OAuth2: Relies on Google’s secure authentication flow. Ensure client ID and secret are stored securely (not hardcoded in production).
+Security Recommendations for Production:
+Add rate limiting or CAPTCHA to prevent brute-force attacks on password recovery endpoints.
+Use environment variables for sensitive data (e.g., Gmail App Password, OAuth2 client secrets).
+Consider integrating additional email services (e.g., SendGrid, Amazon SES) for higher email quotas in production.
 
-## How to Use
 
-### 1. Request Password Recovery
+The current implementation is a foundation for a secure authentication system and can be extended with additional security measures.
 
-- User enters **username** and **email** on the recovery form.
-- Frontend sends these to backend `/auth/password-recovery/request`.
-- Backend checks user existence and email match.
-- If valid, backend creates a reset token with expiry and returns it.
-- Frontend shows a form to enter the new password (and optionally auto-fills token).
 
-### 2. Confirm Password Reset
+Architecture Changes
+Backend (Spring Boot)
 
-- User enters new password and provides the reset token.
-- Frontend sends token + new password to `/auth/password-recovery/confirm`.
-- Backend verifies token validity and expiry.
-- If valid, backend hashes the new password and updates user's password.
-- Token is invalidated to prevent reuse.
-- User is notified of success and can log in with the new password.
+New REST API Endpoints:
 
----
+POST /api/auth/register: Register a new user with username, email, and password.
+POST /api/auth/login: Authenticate a user and return a JWT token.
+POST /api/auth/forgot-password-email: Request a password reset link sent via Gmail SMTP, generating a secure reset token.
+POST /api/auth/password-recovery/request: Request a password reset token using username and email (no email sending).
+POST /api/auth/password-recovery/confirm: Confirm password reset using a token and new password.
+/login/oauth2/code/google: Handle Google OAuth2 callback for registration/login.
 
-## Limitations & Next Steps
 
-- No email or OTP verification implemented yet.
-- Reset token is returned in API response; in a real app this should be sent via email.
-- Rate limiting or CAPTCHA should be added to prevent brute-force attacks on the recovery endpoint.
-- UI/UX can be improved for better user guidance.
-- Consider integrating an email service to send reset links securely.
+Database:
 
----
+Table user: Stores user data (id, username, email, password, oauth_id, provider, role, profile_photo).
+Table password_reset_tokens: Stores reset tokens (id, user_id, token, expiry_date) for secure password recovery.
+Passwords are hashed using Spring Security’s BCryptPasswordEncoder.
 
-## Summary
 
-This feature is a foundational password recovery implementation focusing on:
+Google OAuth2:
 
-- Verification by username and email only (no email/OTP).
-- Using reset tokens with expiry stored in DB for security.
-- Integration with Spring Security for password hashing.
-- Full frontend-backend communication and validation.
+Integrated with Spring Security’s OAuth2 client to support Google login/registration.
+User data (email, OAuth ID) is extracted from Google’s OIDC response and stored in the database.
 
-It provides a basis to expand password recovery in a secure, user-friendly way in future phases.
 
----
+Gmail SMTP:
 
-## Contact / Support
+Configured to send password reset emails using JavaMailSender with Gmail’s SMTP server (smtp.gmail.com:587).
+Uses an App Password for secure authentication (2-Step Verification required).
 
-For questions or help integrating this feature, please open an issue or contact the maintainer.
 
----
 
-*Thank you for using the fullstack-auth project!*
+Frontend (Next.js)
+
+New Pages/Components:
+
+Login Page: Supports local login and Google OAuth2 login (via a "Login with Google" button).
+Registration Page: Allows local registration with username, email, and password.
+Password Recovery Request Form: Collects username and email for non-email reset or email for Gmail SMTP reset.
+Password Reset Form: Accepts a reset token and new password to update the user’s password.
+OAuth Callback Page: Handles Google OAuth2 redirect and processes the JWT token.
+
+
+API Integration:
+
+Uses fetch for API calls to backend endpoints with proper error handling.
+Client-side validation ensures valid input (e.g., email format).
+
+
+UI/UX:
+
+Responsive design with Tailwind CSS for a clean user experience.
+Displays success/error messages for all authentication and recovery operations.
+
+
+
+
+
+Repository Links
+
+Backend Repository: [Backend-phase5](https://github.com/miladrostami-devjava/fullstack-auth-phase5-backend-spring-oauth2-gmail-smtp-project-)
+Frontend Repository: [Frontend-phase5](https://github.com/miladrostami-devjava/fullstack-auth-phase5-frontend-nextjs-oauth2-gmail-smtp-project-)
+
+Setup Instructions
+Backend Setup
+
+Prerequisites:
+
+Java 17+, Maven, MySQL.
+A Gmail account with 2-Step Verification enabled for SMTP.
+Google Cloud Console project with OAuth2 credentials (Client ID and Secret).
+
+
+Configuration:
+
+Update application-oauth.yml with:spring:
+datasource:
+url: jdbc:mysql://localhost:3306/your_database
+username: your_db_username
+password: your_db_password
+mail:
+host: smtp.gmail.com
+port: 587
+username: your-email@gmail.com
+password: your-app-password # Generated from Google Account > Security > App Passwords
+properties:
+mail:
+smtp:
+auth: true
+starttls:
+enable: true
+security:
+oauth2:
+client:
+registration:
+google:
+client-id: your-google-client-id
+client-secret: your-google-client-secret
+redirect-uri: http://localhost:9090/login/oauth2/code/google
+scope: openid,email,profile
+
+
+Generate an App Password in your Google Account (Security > App Passwords > Select App: Mail > Select Device: Other).
+
+
+Run the Backend:
+mvn spring-boot:run
+
+
+The backend runs on http://localhost:9090.
+
+
+
+Frontend Setup
+
+Prerequisites:
+
+Node.js 18+, npm/yarn.
+Backend running on http://localhost:9090.
+
+
+Configuration:
+
+Ensure API endpoints in frontend code point to http://localhost:9090/api/auth/*.
+Update OAuth redirect URI in Google Cloud Console to match frontend callback (e.g., http://localhost:3000/oauth-callback).
+
+
+Run the Frontend:
+cd frontend
+npm install
+npm run dev
+
+
+The frontend runs on http://localhost:3000.
+
+
+
+
+How to Use
+1. Local Registration and Login
+
+Register: Go to http://localhost:3000/register, enter username, email, and password.
+Login: Go to http://localhost:3000/login, enter username and password to receive a JWT token.
+
+2. Google OAuth2 Registration/Login
+
+On the login page (http://localhost:3000/login), click "Login with Google".
+Authenticate with your Gmail account.
+The backend creates a user (if new) or logs in the existing user, returning a JWT token.
+Redirected to http://localhost:3000/oauth-callback to store the token and navigate to the profile page.
+
+3. Password Recovery via Gmail SMTP
+
+Go to http://localhost:3000/forgot-password-email.
+Enter your email (e.g., your-email@gmail.com).
+Receive a reset link via email (check inbox/spam).
+Click the link (e.g., http://localhost:3000/reset-password-email?token=your-token) and enter a new password.
+Log in with the new password.
+
+4. Password Recovery without Email
+
+Go to http://localhost:3000/forgot-password.
+Enter username and email.
+Receive a reset token in the response (displayed in the UI).
+Use the token in the reset form to set a new password.
+
+
+Limitations & Next Steps
+
+Password Recovery without Email: Lacks email/OTP verification, making it less secure. Add email confirmation or OTP in production.
+Gmail SMTP Limits: Gmail has a 500-email/day limit. For production, consider SendGrid or Amazon SES.
+Security Enhancements:
+Implement rate limiting or CAPTCHA for password recovery endpoints.
+Store sensitive data (e.g., OAuth2 secrets, App Password) in environment variables.
+
+
+UI/UX: Improve user feedback for error cases and add loading states.
+Token Security: Ensure JWT tokens are stored securely (e.g., HttpOnly cookies in production).
+
+
+Summary
+This full-stack authentication system provides:
+
+Secure local registration/login with JWT and password hashing.
+Google OAuth2 for seamless Gmail-based registration/login.
+Password recovery via Gmail SMTP with secure reset tokens.
+Fallback password recovery using username/email verification.
+Full integration between Spring Boot backend and Next.js frontend.
+
+The project is a solid foundation for scalable authentication and can be extended with additional security and usability features.
+
+Contact / Support
+For questions or help, please open an issue in the respective repository or contact the maintainer.
+
+Thank you for using the fullstack-auth project!

@@ -1,0 +1,41 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+
+export default function OAuthCallbackPage() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+
+    useEffect(() => {
+        const fetchToken = async () => {
+            try {
+                const response = await fetch("http://localhost:9090/api/auth/oauth2/callback", {
+                    method: "GET",
+                    credentials: "include",
+                });
+                if (!response.ok) {
+                    throw new Error("Failed to fetch token");
+                }
+                const data = await response.json();
+                const token = data.token;
+                if (token) {
+                    localStorage.setItem("jwt", token);
+                    router.push("/profile");
+                } else {
+                    router.push("/login?error=oauth_failed");
+                }
+            } catch (error) {
+                console.error("OAuth callback error:", error);
+                router.push("/login?error=oauth_failed");
+            }
+        };
+        fetchToken();
+    }, [router]);
+
+    return (
+        <div className="flex items-center justify-center min-h-screen">
+            <p>Processing Google login...</p>
+        </div>
+    );
+}

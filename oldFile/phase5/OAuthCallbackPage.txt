@@ -1,0 +1,25 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+
+export default function OAuthCallbackPage() {
+    const router = useRouter();
+    const searchParams = useSearchParams();
+    const token = searchParams.get("token"); // اگر بک‌اند token را در query ارسال کند (اختیاری)
+
+    useEffect(() => {
+        if (token) {
+            localStorage.setItem("jwt", token);
+            router.push("/profile");
+        } else {
+            router.push("/login?error=oauth_failed");
+        }
+    }, [token, router]);
+
+    return (
+        <div className="flex items-center justify-center min-h-screen">
+            <p>Processing Google login...</p>
+        </div>
+    );
+}

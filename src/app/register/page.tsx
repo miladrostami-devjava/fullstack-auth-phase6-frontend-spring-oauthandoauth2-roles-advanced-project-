@@ -7,6 +7,7 @@ import Container from "@/components/Container";
 import {isValidEmail} from "@/utility/validationUtil";
 import {isValidPassword} from "@/utility/validationUtil";
 import PasswordInput from "@/components/PasswordInput";
+import GoogleAuthButton from "@/components/GoogleAuthButton"; // import کامپوننت جدید
 
 
 type FormErrorsRegister = { username?: string; password?: string; email: string };
@@ -98,6 +99,7 @@ export default function RegisterPage() {
                         Register
                     </button>
                 </form>
+                <GoogleAuthButton type="register" /> {/* فراخوانی کامپوننت */}
             </div>
         </Container>
     );
