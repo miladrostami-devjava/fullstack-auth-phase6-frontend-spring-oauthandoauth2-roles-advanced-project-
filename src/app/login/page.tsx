@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -17,11 +19,17 @@ export default function LoginPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
 
+    // اگر JWT قبلاً ذخیره شده، مستقیم به پروفایل بره
     useEffect(() => {
+        const existingToken = typeof window !== "undefined" ? localStorage.getItem("jwt") : null;
+        if (existingToken) {
+            router.push("/profile");
+        }
+
         if (searchParams.get("error") === "oauth_failed") {
             setOauthError("Google authentication failed. Please try again.");
         }
-    }, [searchParams]);
+    }, [router, searchParams]);
 
     const validationForm = () => {
         const newError: FormErrors = {};
@@ -35,13 +43,40 @@ export default function LoginPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!validationForm()) return;
+
         try {
             const response = await login(form);
-            const token = response.data.token;
-            localStorage.setItem("jwt", token);
+
+            // Debug کامل پاسخ سرور
+            console.log("Login response:", response);
+
+            // استخراج توکن و refresh token
+            const token = response?.data?.data?.token;
+            const refreshToken = response?.data?.data?.refreshToken;
+
+            if (!token) {
+                alert("Login failed: token not received from server");
+                return;
+            }
+
+            // ذخیره JWT و Refresh Token
+            if (typeof window !== "undefined") {
+                localStorage.setItem("jwt", token);
+                if (refreshToken) localStorage.setItem("refreshToken", refreshToken);
+                console.log("JWT و RefreshToken ذخیره شد:", { token, refreshToken });
+            }
+
+            // هدایت به پروفایل
             router.push("/profile");
-        } catch (error) {
+        } catch (error: any) {
             console.error("Login failed:", error);
+
+            // بررسی پیغام خطای سرور
+            if (error?.response?.data?.message) {
+                alert("Login failed: " + error.response.data.message);
+            } else {
+                alert("Login failed! Please check your credentials.");
+            }
         }
     };
 
@@ -80,3 +115,4 @@ export default function LoginPage() {
         </Container>
     );
 }
+

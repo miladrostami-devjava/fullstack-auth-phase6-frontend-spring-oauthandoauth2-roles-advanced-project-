@@ -1,4 +1,4 @@
-Fullstack Authentication with Password Recovery, Google OAuth2, and Gmail SMTP - README
+# Fullstack Authentication with Password Recovery, Google OAuth2, and Gmail SMTP - README
 Overview
 This project implements a full-stack authentication system with enhanced features for user registration, login, and password recovery. The system supports:
 
@@ -9,7 +9,7 @@ Password recovery without email (basic username/email verification, used as a fa
 
 The project is built with Spring Boot (backend) and Next.js (frontend), providing a robust foundation for secure user authentication and management.
 
-Features
+## Features
 
 Local Registration and Login: Users can register and log in using a username, email, and password, with passwords securely hashed using Spring Security.
 Google OAuth2 Integration: Users can register or log in using their Gmail accounts via Google OAuth2, with automatic user creation in the database.
@@ -19,8 +19,59 @@ JWT-based Authentication: Secure token-based authentication for API access.
 Database Integration: MySQL database with tables for users and password reset tokens.
 Frontend Validation: Client-side validation for all input forms to ensure data integrity.
 
+## Features (New)
 
-Important Notes & Security Considerations
+Role-based Access Control (RBAC):
+
+A system of roles and hierarchical access for users (Admin, User and other custom roles).
+
+Ability to assign multiple roles to a user and define hierarchies between roles.
+
+Account Lockout Service:
+
+Lock a user account after several unsuccessful login attempts to prevent brute-force attacks.
+
+Unlock the account automatically after a specified period of time or by the admin.
+
+Audit Logs:
+
+Record user role changes in the database with information about the acting user, the target user, the role, the operation and the time.
+
+## Backend Updates
+
+### New Tables for Roles and Access Control:
+
+roles: Store information about roles and their hierarchies.
+
+user_roles: Assign roles to users (Many-to-Many).
+
+role_change_audit: Record role changes for logging and security.
+
+persistent_logins: Support for Remember Me or long-term login.
+
+### New Services:
+
+AccountLockoutService: Manage account lockout and unlock.
+
+Role and Permission Management APIs (to be documented soon).
+
+Frontend Updates
+
+Admin Panel:
+
+Manage users, roles, and permissions.
+
+Conditional UI Rendering:
+
+Show different parts of the UI based on user role.
+
+Security Feedback:
+
+Show messages and warnings when an account is locked or inaccessible.
+
+
+
+### Important Notes & Security Considerations
 
 Password Recovery without Email: Verifying only username and email is insecure, as anyone with this information could reset a password. This is included as a basic fallback and should be enhanced in production with email/OTP verification.
 Password Recovery via Gmail SMTP: Uses secure reset tokens sent via email. Ensure the Gmail account’s App Password is correctly configured (see Setup section).
@@ -34,7 +85,7 @@ Consider integrating additional email services (e.g., SendGrid, Amazon SES) for 
 The current implementation is a foundation for a secure authentication system and can be extended with additional security measures.
 
 
-Architecture Changes
+### Architecture Changes
 Backend (Spring Boot)
 
 New REST API Endpoints:
@@ -54,20 +105,20 @@ Table password_reset_tokens: Stores reset tokens (id, user_id, token, expiry_dat
 Passwords are hashed using Spring Security’s BCryptPasswordEncoder.
 
 
-Google OAuth2:
+## Google OAuth2:
 
 Integrated with Spring Security’s OAuth2 client to support Google login/registration.
 User data (email, OAuth ID) is extracted from Google’s OIDC response and stored in the database.
 
 
-Gmail SMTP:
+## Gmail SMTP:
 
 Configured to send password reset emails using JavaMailSender with Gmail’s SMTP server (smtp.gmail.com:587).
 Uses an App Password for secure authentication (2-Step Verification required).
 
 
 
-Frontend (Next.js)
+## Frontend (Next.js)
 
 New Pages/Components:
 
@@ -78,7 +129,7 @@ Password Reset Form: Accepts a reset token and new password to update the user�
 OAuth Callback Page: Handles Google OAuth2 redirect and processes the JWT token.
 
 
-API Integration:
+## API Integration:
 
 Uses fetch for API calls to backend endpoints with proper error handling.
 Client-side validation ensures valid input (e.g., email format).
@@ -92,11 +143,11 @@ Displays success/error messages for all authentication and recovery operations.
 
 
 
+#### Repository Links
 
-Repository Links
+Backend Repository: [Backend-phase6](https://github.com/miladrostami-devjava/fullstack-auth-phase6-backend-spring-oauthandoauth2-roles-advanced-project-)
+Frontend Repository: [Frontend-phase6](https://github.com/miladrostami-devjava/fullstack-auth-phase6-frontend-spring-oauthandoauth2-roles-advanced-project-)
 
-Backend Repository: [Backend-phase5](https://github.com/miladrostami-devjava/fullstack-auth-phase5-backend-spring-oauth2-gmail-smtp-project-)
-Frontend Repository: [Frontend-phase5](https://github.com/miladrostami-devjava/fullstack-auth-phase5-frontend-nextjs-oauth2-gmail-smtp-project-)
 
 Setup Instructions
 Backend Setup

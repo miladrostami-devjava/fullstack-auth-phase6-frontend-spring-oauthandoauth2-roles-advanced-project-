@@ -1,7 +1,7 @@
 "use client";
 
-import {useEffect, useState} from "react";
-import {useRouter} from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Container from "@/components/Container";
 import axios from "axios";
 import LogoutButton from "@/components/LogoutButton";
@@ -27,18 +27,29 @@ export default function ProfilePage() {
     const [newPassword, setNewPassword] = useState("");
     const [file, setFile] = useState<File | null>(null);
     const [loading, setLoading] = useState(true);
+    const [token, setToken] = useState<string | null>(null);
+
     const router = useRouter();
 
-    const token = typeof window !== "undefined" ? localStorage.getItem("jwt") : null;
+    // دریافت JWT فقط وقتی محیط مرورگر هست
     useEffect(() => {
-        if (!token) {
+        if (typeof window === "undefined") return;
+
+        const savedToken = localStorage.getItem("jwt");
+        if (!savedToken) {
             router.push("/login");
-            return;
+        } else {
+            setToken(savedToken);
         }
+    }, [router]);
+
+    // گرفتن پروفایل وقتی توکن آماده شد
+    useEffect(() => {
+        if (!token) return;
 
         axios
             .get("http://localhost:9090/api/user/profile", {
-                headers: {Authorization: `Bearer ${token}`},
+                headers: { Authorization: `Bearer ${token}` },
             })
             .then((res) => {
                 const data = res.data;
@@ -54,14 +65,13 @@ export default function ProfilePage() {
                 localStorage.removeItem("jwt");
                 router.push("/login");
             });
-    }, []);
+    }, [token, router]);
 
     const handleUpdate = async () => {
+        if (!token) return;
         try {
-            console.log("Sending token:", token);
-
             await axios.put("http://localhost:9090/api/profile", user, {
-                headers: {Authorization: `Bearer ${token}`},
+                headers: { Authorization: `Bearer ${token}` },
             });
             alert("Updated!");
         } catch (error) {
@@ -71,11 +81,12 @@ export default function ProfilePage() {
     };
 
     const handlePasswordChange = async () => {
+        if (!token) return;
         try {
             await axios.put(
                 "http://localhost:9090/api/profile/password",
-                {oldPassword, newPassword},
-                {headers: {Authorization: `Bearer ${token}`}}
+                { oldPassword, newPassword },
+                { headers: { Authorization: `Bearer ${token}` } }
             );
             alert("Password changed!");
         } catch (error) {
@@ -85,9 +96,10 @@ export default function ProfilePage() {
     };
 
     const handleDeleteAccount = async () => {
+        if (!token) return;
         try {
             await axios.delete("http://localhost:9090/api/profile", {
-                headers: {Authorization: `Bearer ${token}`},
+                headers: { Authorization: `Bearer ${token}` },
             });
             localStorage.removeItem("jwt");
             router.push("/register");
@@ -98,7 +110,7 @@ export default function ProfilePage() {
     };
 
     const handleUpload = async () => {
-        if (!file) return;
+        if (!token || !file) return;
         const formData = new FormData();
         formData.append("file", file);
 
@@ -111,7 +123,7 @@ export default function ProfilePage() {
             });
             alert("Photo uploaded");
 
-// 🔁 Refresh profile data
+            // Refresh profile data
             const res = await axios.get("http://localhost:9090/api/user/profile", {
                 headers: { Authorization: `Bearer ${token}` },
             });
@@ -136,112 +148,11 @@ export default function ProfilePage() {
         );
     }
 
-  /*  return (
-        <Container>
-            <div className="max-w-xl mx-auto bg-white p-6 mt-10 rounded shadow space-y-4">
-                <h1 className="text-2xl font-bold">Profile</h1>
-             <div>
-                 {user.profilePhoto && (
-                     <div className="mt-6">
-                         <h2 className="font-semibold">Your Photo</h2>
-                         <ProfilePhoto filename={user.profilePhoto} token={token} />
-
-                     </div>
-                 )}
-
-             </div>
-
-                <div>
-                    <label>Username:</label>
-                    <input
-                        className="border p-2 w-full"
-                        value={user.username}
-                        onChange={(e) => setUser({...user, username: e.target.value})}
-                    />
-                </div>
-
-                <div>
-                    <label>Email:</label>
-                    <input
-                        className="border p-2 w-full"
-                        value={user.email}
-                        onChange={(e) => setUser({...user, email: e.target.value})}
-                    />
-                </div>
-
-                <div>
-                    <label>Role:</label>
-                    <input className="border p-2 w-full" value={user.role} disabled/>
-                </div>
-
-                <button
-                    onClick={handleUpdate}
-                    className="bg-blue-500 text-white px-4 py-2 rounded"
-                >
-                    Update
-                </button>
-
-                <div className="mt-6">
-                    <h2 className="font-semibold">Change Password</h2>
-                    <input
-                        type="password"
-                        placeholder="Old Password"
-                        className="border p-2 w-full mt-2"
-                        value={oldPassword}
-                        onChange={(e) => setOldPassword(e.target.value)}
-                    />
-                    <input
-                        type="password"
-                        placeholder="New Password"
-                        className="border p-2 w-full mt-2"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                    />
-                    <button
-                        onClick={handlePasswordChange}
-                        className="bg-yellow-500 text-white px-4 py-2 mt-2 rounded"
-                    >
-                        Change Password
-                    </button>
-                </div>
-
-                <div className="mt-6">
-                    <h2 className="font-semibold">Upload Photo</h2>
-                    <input
-                        type="file"
-                        onChange={(e) => setFile(e.target.files?.[0] || null)}
-                    />
-                    <button
-                        onClick={handleUpload}
-                        className="bg-purple-500 text-white px-4 py-2 mt-2 rounded"
-                    >
-                        Upload
-                    </button>
-                </div>
-
-                <div className="mt-6">
-                    <button
-                        onClick={handleDeleteAccount}
-                        className="bg-red-500 text-white px-4 py-2 rounded"
-                    >
-                        Delete Account
-                    </button>
-                </div>
-                <div className="mt-6">
-                    <LogoutButton/>
-                </div>
-            </div>
-        </Container>
-    );*/
-
-
     return (
         <Container>
             <BootstrapScript />
-
             <div className="max-w-4xl mx-auto bg-white p-6 mt-10 rounded shadow">
                 <h1 className="text-2xl font-bold mb-4">Profile</h1>
-
 
                 {/* Nav Tabs */}
                 <ul className="nav nav-tabs" role="tablist">
@@ -369,6 +280,4 @@ export default function ProfilePage() {
             </div>
         </Container>
     );
-
-
 }
